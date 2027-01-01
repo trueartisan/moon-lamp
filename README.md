@@ -1,33 +1,49 @@
+![A glowing moon behind the moon-lamp circuit board](docs/img/hero.png)
+
 # moon-lamp
 
-A 150 mm moon lamp, designed to play motivation clips when I walk into the room, wake me with light and sound, and flash its LEDs with the music. It runs on an ESP32-S3 and a board I had made after the first hand-soldered version burned its amplifier.
+A 150 mm moon lamp, designed to play motivation clips when I walk into the room, wake me with light and sound, and flash its LEDs with the music. My first one burned. This is the second, on a circuit board made for it.
 
-![Board v2, front and back, drawn from the factory files](docs/img/board-v2.png)
+> **Status, 1 January 2027: boards ordered, not yet tested.** The pictures are computer renders based on the design files, not photos. The lamp firmware for this board is not written yet, so please don't order it expecting a proven design.
 
-> **Status, 1 January 2027: ordered, not yet tested.**
-> Board v2 passed its computer checks, but no finished board has been powered on yet. The lamp firmware for its new pins is not written. Please don't order this board expecting a proven design.
+## Inside the ball
 
-## What is here
+![Cutaway of the lamp: board, speaker, 40 LEDs, motion sensor, microphone, screen and 5 V converter](docs/img/inside.png)
 
-| Folder | Contents |
-|---|---|
-| `hardware/kicad` | The board. Open `lamp_v2.kicad_pro` in KiCad |
-| `hardware/fab` | Gerbers and drill file, parts list (BOM) and placement file (CPL) in JLCPCB format |
-| `docs/paper-check.pdf` | Print at 100 % and push the real modules through the paper before ordering |
-| `firmware/esp32_pin_check` | Arduino sketch that tests every ESP32 pin the board uses |
-| `tools` | The Python scripts that drew, routed and checked the board |
+Everything is planned to go in through a 52 mm hole at the bottom. The ball doubles as the speaker's box.
+
+## How it works
+
+![Motion sensor, microphone and SD card feed the ESP32-S3, which drives the speaker, the LEDs and the screen](docs/img/how.png)
+
+## The first one burned
+
+I soldered version 1 by hand. Every part worked, until the speaker and amplifier got very hot in complete silence. The amplifier was putting out about 5 V DC whenever the ESP32 sent it clock signals. During the tests it went up in smoke.
+
+![Version 1 sent a constant 5 V to the speaker. In version 2 two capacitors block it, with a fuse and a mute pin as backup](docs/img/fault.png)
+
+I never proved the exact cause. Losing the LRC clock while the other clock runs is one known way to get DC out of this type of amplifier. So version 2 is built to survive the fault, whatever starts it: two capacitors back to back, a mute pin and a resettable fuse.
 
 ## The board
 
-48 x 100 mm, 2 layers, all parts on one side. It stands upright inside the lamp, so it has no screw holes.
+![Exploded view of board v2 with the ESP32, amplifier and SD module lifted out of their sockets](docs/img/exploded.png)
 
-- **Controller:** ESP32-S3 N16R8 board with 2 x 22 pins, plugged into sockets
-- **Sound:** Adafruit 3006 (MAX98357A) amplifier and a 4 ohm speaker
+**48 x 100 mm, 2 layers, every part on one side.** In version 1 the modules were soldered in for good. Here the ESP32, amplifier and SD card lift out, and every sensor has its own socket.
+
+- **Brain:** ESP32-S3 N16R8 board, 2 x 22 pins
+- **Sound:** Adafruit 3006 (MAX98357A) amplifier, 4 ohm speaker
 - **Light:** up to 40 addressable LEDs, data lifted to 5 V by a 74AHCT125
-- **Sockets for:** 1.83" Waveshare screen, motion sensor, microphone, 3.3 V mini SD module
 - **Power:** 12 V adapter through an XL4015 converter set to **5.20 V**, over two thick wires of 10 cm or less
 
-### Pins
+<details>
+<summary><b>Front and back of the bare board</b></summary>
+
+![Board v2, front and back, drawn from the factory files](docs/img/board-v2.png)
+
+</details>
+
+<details>
+<summary><b>Pin map</b></summary>
 
 | Part | GPIO |
 |---|---|
@@ -39,20 +55,10 @@ A 150 mm moon lamp, designed to play motivation clips when I walk into the room,
 | 5 V sense | 8 |
 | Microphone | SCK 42, WS 41, SD 40 |
 
-## What failed first
+</details>
 
-The first lamp was soldered by hand on perfboard. All five parts worked alone, and they worked together too. After I rebuilt it in a compact form, the speaker and amplifier got very hot, even in silence. The amplifier was putting out about 5 V DC whenever the ESP32 sent it clock signals, and during the tests it burned.
-
-I never proved the exact cause. One known way to get DC from this type of amplifier is to lose the LRC clock while the other clock keeps running, so v2 is built to survive that fault:
-
-- two capacitors back to back keep DC away from the speaker
-- a mute pin keeps the amplifier off at start
-- a resettable fuse limits the amplifier's supply
-- LRC moved from GPIO 48 to GPIO 38
-
-In simulation, the old fault now gives one short click instead of heat.
-
-## Why it is built this way
+<details>
+<summary><b>Why it is built this way</b></summary>
 
 | Choice | Reason |
 |---|---|
@@ -62,12 +68,17 @@ In simulation, the old fault now gives one short click instead of heat.
 | 48 mm wide, not 46 | The first outline left one part 0.15 mm from the edge; JLCPCB wants more than 0.3 mm |
 | Beat lights from a microphone | The ESP32-S3 can't feed normal Bluetooth speakers |
 
-## Checked so far, by computer only
+</details>
+
+<details>
+<summary><b>What has been checked, by computer only</b></summary>
 
 - KiCad rule check: 0 violations
 - Gerbers traced by a second program: 150 pins and 54 connections compared with the makers' pin tables, 0 wrong
 - JLCPCB's checker: 0 errors in copper, solder mask and drilling. Its assembly check still marks J1 and H3 as close to the short edges (0.28 and 0.31 mm)
 - Power simulated with ngspice for 1000 lamps with random part tolerances: lowest 3.3 V rail 3.15 V at a 5.20 V supply
+
+</details>
 
 ## Before you power it on
 
@@ -77,7 +88,15 @@ In simulation, the old fault now gives one short click instead of heat.
 4. Limits for the firmware: volume about 80 %, LEDs about 1.8 A in total, steady white light about 30 %. My rough estimate is 60 °C inside the ball at 60 % white.
 5. Keep the amplifier muted when nothing plays.
 
-## Using the files
+## Build it yourself
+
+| Folder | Contents |
+|---|---|
+| `hardware/kicad` | The board. Open `lamp_v2.kicad_pro` in KiCad |
+| `hardware/fab` | Gerbers and drill file, parts list (BOM) and placement file (CPL) in JLCPCB format |
+| `docs/paper-check.pdf` | Print at 100 % and push the real modules through the paper before ordering |
+| `firmware/esp32_pin_check` | Arduino sketch that tests every ESP32 pin the board uses |
+| `tools` | The Python scripts that drew, routed and checked the board |
 
 **Order the board:** upload `hardware/fab/moon-lamp-v2-gerbers.zip` to JLCPCB, then the BOM and CPL for assembly. Check the placement picture yourself, above all D1, C1-C5 and U2. The ESP32, amplifier and SD module are not in the BOM.
 
@@ -87,9 +106,11 @@ In simulation, the old fault now gives one short click instead of heat.
 
 ## Next
 
+- [x] Design the board and check it by computer
+- [x] Order it
 - [ ] Receive the boards and test them
 - [ ] Write the lamp firmware for the v2 pins
-- [ ] Publish the results, including whatever goes wrong
+- [ ] Publish the results with real photos, including whatever goes wrong
 
 ## Licence
 
